@@ -1,0 +1,17 @@
+// Copy this file to Config/Local.xcconfig (git-ignored) to build your own copy
+// of the app. Values here override Config/Signing.xcconfig.
+//
+// Your Apple Developer team ID (Xcode → Settings → Accounts, or
+// developer.apple.com → Membership). Reading NFC needs a paid Apple Developer
+// Program membership: a free Personal Team can't use the NFC Tag Reading
+// capability.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// A bundle ID you own. The exported .gmrtd document type is derived from it.
+APP_BUNDLE_ID = com.example.inspektid
+
+// Optional: sign manually with a provisioning profile you created yourself
+// (its App ID needs the NFC Tag Reading capability). Leave these out to use
+// Xcode's automatic signing.
+// CODE_SIGN_STYLE = Manual
+// PROVISIONING_PROFILE_SPECIFIER = Your Profile Name

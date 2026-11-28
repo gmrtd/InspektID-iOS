@@ -1,0 +1,17 @@
+// Signing and identity for the app and its tests.
+//
+// The development team isn't set here. To build and run on a device, don't edit
+// this file: copy Config/Local.example.xcconfig to Config/Local.xcconfig
+// (git-ignored) and set your own team, and your own bundle ID if you distribute
+// the app. See "Running on your iPhone" in the README. Simulator builds and the
+// unit tests don't need a team.
+
+DEVELOPMENT_TEAM =
+APP_BUNDLE_ID = id.inspekt.ios
+
+// Automatic signing by default. To sign manually, set CODE_SIGN_STYLE = Manual
+// and PROVISIONING_PROFILE_SPECIFIER in Config/Local.xcconfig.
+CODE_SIGN_STYLE = Automatic
+PROVISIONING_PROFILE_SPECIFIER =
+
+#include? "Local.xcconfig"

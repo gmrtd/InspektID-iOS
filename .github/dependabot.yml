@@ -1,0 +1,27 @@
+# Dependabot version updates: a pull request whenever a dependency has a new
+# release. CI runs the unit tests on each one.
+version: 2
+updates:
+  # Swift packages, managed by the Xcode project (InspektID.xcodeproj):
+  # GmrtdKit (gmrtd-ios) and Firebase.
+  - package-ecosystem: "swift"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      # Firebase and the Google packages it depends on, in one pull request.
+      # GmrtdKit isn't matched, so each GmrtdKit release gets its own.
+      firebase:
+        patterns:
+          - "*firebase*"
+          - "*google*"
+
+  # Actions used by the CI workflow.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    commit-message:
+      prefix: "chore(deps)"

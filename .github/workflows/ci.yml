@@ -1,0 +1,62 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A newer push to the same branch/PR supersedes the run in progress: macOS minutes
+# are expensive, especially on a private repo.
+# The workflow only needs to read the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      # Xcode 26 (Swift 6.2) is required: firebase-ios-sdk 13.2 declares Swift tools
+      # 6.2. Pinned to the major version so the runner's newest installed 26.x is
+      # used, rather than `latest-stable`, which may be a beta. Third-party action,
+      # so it's pinned to a commit.
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: "26"
+      # Firebase is a large package checkout; cache resolved packages keyed on the
+      # pins so unchanged dependencies aren't re-cloned on every run.
+      - uses: actions/cache@v6
+        with:
+          path: .spm
+          key: spm-${{ runner.os }}-${{ hashFiles('InspektID.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+      # Use the iOS Simulator runtime that matches the selected Xcode's SDK (the image
+      # has runtimes for several Xcodes, and the newest may not suit this one), and a
+      # provisioned iPhone on it rather than a hard-coded name. There's no
+      # GoogleService-Info.plist in the repository, so this is also a check that the
+      # app builds without Firebase configuration.
+      - run: |
+          set -euo pipefail
+          SDK_VERSION=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          RUNTIME_ID=$(xcrun simctl list runtimes -j | jq -r --arg sdk "$SDK_VERSION" '
+            [.runtimes[] | select(.isAvailable) | select(.name | startswith("iOS"))]
+            | (map(select(.version | startswith($sdk))) | if length > 0 then . else empty end)
+              // map(select((.version | split(".")[0]) == ($sdk | split(".")[0])))
+            | sort_by(.version | split(".") | map(tonumber))
+            | last | .identifier')
+          [ -n "$RUNTIME_ID" ] && [ "$RUNTIME_ID" != "null" ] || { echo "No iOS $SDK_VERSION simulator runtime"; xcrun simctl list runtimes; exit 1; }
+          DEVICE_ID=$(xcrun simctl list devices -j | jq -r --arg rt "$RUNTIME_ID" '
+            .devices[$rt][] | select(.isAvailable) | select(.name | test("^iPhone")) | .udid' | head -1)
+          echo "$(xcodebuild -version | head -1), iOS SDK $SDK_VERSION; testing against $DEVICE_ID ($RUNTIME_ID)"
+          xcodebuild test \
+            -project InspektID.xcodeproj \
+            -scheme InspektID \
+            -destination "id=$DEVICE_ID" \
+            -only-testing:InspektIDTests \
+            -clonedSourcePackagesDirPath .spm \
+            CODE_SIGNING_ALLOWED=NO
