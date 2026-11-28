@@ -38,7 +38,7 @@ func dataTrustedExplanation(_ trusted: Bool) -> (tone: SecurityTone, title: Stri
     } else {
         return (
             .failure, "Data Unverified",
-            "The chip data could not be confirmed as genuine. It may have been tampered with since the document was issued."
+            "The chip data could not be confirmed as genuine. This usually means the issuing country's signing certificate isn't in the app's trust list, but it can also mean the data was altered after the document was issued."
         )
     }
 }
