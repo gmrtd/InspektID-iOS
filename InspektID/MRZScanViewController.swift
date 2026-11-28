@@ -223,22 +223,12 @@ final class MRZScanViewController: UIViewController {
     }
 
     private func updateVideoOrientation() {
-        let angle = rotationAngle(for: interfaceOrientation())
+        let angle = MRZScanGeometry.rotationAngle(for: interfaceOrientation())
         for connection in [previewLayer?.connection, videoOutput.connection(with: .video)] {
             guard let connection, connection.isVideoRotationAngleSupported(angle) else { continue }
             connection.videoRotationAngle = angle
         }
-        currentImageOrientation = exifOrientation(from: interfaceOrientation())
-    }
-
-    private func rotationAngle(for orientation: AVCaptureVideoOrientation) -> CGFloat {
-        switch orientation {
-        case .portrait:           return 90
-        case .portraitUpsideDown: return 270
-        case .landscapeRight:     return 0
-        case .landscapeLeft:      return 180
-        @unknown default:        return 90
-        }
+        currentImageOrientation = MRZScanGeometry.exifOrientation(from: interfaceOrientation())
     }
 
     private func interfaceOrientation() -> AVCaptureVideoOrientation {
@@ -259,16 +249,6 @@ final class MRZScanViewController: UIViewController {
         }
     }
 
-    private func exifOrientation(from videoOrientation: AVCaptureVideoOrientation) -> CGImagePropertyOrientation {
-        switch videoOrientation {
-        case .portrait:            return .right
-        case .portraitUpsideDown:  return .left
-        case .landscapeRight:      return .up
-        case .landscapeLeft:       return .down
-        @unknown default:          return .right
-        }
-    }
-
     private func handleResult(_ result: Result<(scan: MRZScanResult, gen: UInt64), MRZOCRServiceError>) {
         guard let preview = previewLayer else { return }
 
@@ -279,17 +259,17 @@ final class MRZScanViewController: UIViewController {
 
             // Map Vision-normalized boxes (origin bottom-left) → portrait-upright (top-left) → layer rects
             let recognizedBoxes = scan.recognized
-                .map { rotateNormalizedRect($0.bbox, for: currentImageOrientation) }
+                .map { MRZScanGeometry.rotateNormalizedRect($0.bbox, for: currentImageOrientation) }
                 .map { preview.layerRectConverted(fromMetadataOutputRect: $0) }
 
             let potentialBoxes = scan.potentialMRZIndices
                 .map { scan.recognized[$0].bbox }
-                .map { rotateNormalizedRect($0, for: currentImageOrientation) }
+                .map { MRZScanGeometry.rotateNormalizedRect($0, for: currentImageOrientation) }
                 .map { preview.layerRectConverted(fromMetadataOutputRect: $0) }
 
             let validBoxes = scan.validMRZIndices
                 .map { scan.recognized[$0].bbox }
-                .map { rotateNormalizedRect($0, for: currentImageOrientation) }
+                .map { MRZScanGeometry.rotateNormalizedRect($0, for: currentImageOrientation) }
                 .map { preview.layerRectConverted(fromMetadataOutputRect: $0) }
 
             overlay.recognizedBoxes = recognizedBoxes
@@ -352,32 +332,6 @@ final class MRZScanViewController: UIViewController {
         ])
     }
 
-    // Rotate Vision's normalized bbox (origin bottom-left) into portrait-upright normalized space (origin top-left)
-    private func rotateNormalizedRect(_ r: CGRect, for orientation: CGImagePropertyOrientation) -> CGRect {        
-        let x = r.origin.x, y = r.origin.y, w = r.width, h = r.height
-        switch orientation {
-        case .right: // portrait
-            return CGRect(x: x, y: 1 - y - h, width: w, height: h)
-        case .left: // portrait upside-down
-            let rx = 1 - x - w
-            let ry = y
-            return CGRect(x: rx, y: 1 - ry - h, width: w, height: h)
-        case .up: // landscapeRight
-            let rx = y
-            let ry = x
-            let rw = h
-            let rh = w
-            return CGRect(x: rx, y: 1 - ry - rh, width: rw, height: rh)
-        case .down: // landscapeLeft
-            let rx = 1 - y - h
-            let ry = 1 - x - w
-            let rw = h
-            let rh = w
-            return CGRect(x: rx, y: 1 - ry - rh, width: rw, height: rh)
-        default:
-            return CGRect(x: x, y: 1 - y - h, width: w, height: h)
-        }
-    }
 }
 
 extension MRZScanViewController: AVCaptureVideoDataOutputSampleBufferDelegate {
