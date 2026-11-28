@@ -90,6 +90,10 @@ jobs:
       # Project key and organization come from repository variables (Settings >
       # Secrets and variables > Actions > Variables); SONAR_TOKEN is a repository secret
       # generated on sonarcloud.io. Automatic Analysis must be off in SonarCloud.
+      # Ignored rules: S1172 (unused parameter) fires on every UIKit delegate method and
+      # init?(coder:), whose signatures are fixed by the protocol; S1075 (hard-coded URI)
+      # on the app's fixed website/privacy links; S107 (too many parameters) on plain
+      # data-model initializers.
       - uses: sonarsource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -102,3 +106,10 @@ jobs:
             -Dsonar.tests=InspektIDTests
             -Dsonar.sourceEncoding=UTF-8
             -Dsonar.coverageReportPaths=coverage.xml
+            -Dsonar.issue.ignore.multicriteria=e1,e2,e3
+            -Dsonar.issue.ignore.multicriteria.e1.ruleKey=swift:S1172
+            -Dsonar.issue.ignore.multicriteria.e1.resourceKey=**/*.swift
+            -Dsonar.issue.ignore.multicriteria.e2.ruleKey=swift:S1075
+            -Dsonar.issue.ignore.multicriteria.e2.resourceKey=**/*.swift
+            -Dsonar.issue.ignore.multicriteria.e3.ruleKey=swift:S107
+            -Dsonar.issue.ignore.multicriteria.e3.resourceKey=**/*.swift

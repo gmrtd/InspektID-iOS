@@ -174,11 +174,11 @@ final class MRZScanViewController: UIViewController {
 
     private func turnOffTorch() {
         guard let device = captureDevice, device.hasTorch, device.torchMode == .on else { return }
-        do {
-            try device.lockForConfiguration()
+        // If the device can't be locked the torch stays on, and the button keeps showing that.
+        if (try? device.lockForConfiguration()) != nil {
             device.torchMode = .off
             device.unlockForConfiguration()
-        } catch {}
+        }
         updateTorchButton()
     }
 

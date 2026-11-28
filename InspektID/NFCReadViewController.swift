@@ -187,7 +187,7 @@ final class NFCReadViewController: UIViewController {
             outerStack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
             diagram.leadingAnchor.constraint(equalTo: outerStack.leadingAnchor),
             diagram.trailingAnchor.constraint(equalTo: outerStack.trailingAnchor),
-            diagram.heightAnchor.constraint(equalTo: diagram.widthAnchor, multiplier: 240.0 / 240.0),
+            diagram.heightAnchor.constraint(equalTo: diagram.widthAnchor, multiplier: 1), // square
             startButton.leadingAnchor.constraint(equalTo: outerStack.leadingAnchor),
             startButton.trailingAnchor.constraint(equalTo: outerStack.trailingAnchor),
         ])
