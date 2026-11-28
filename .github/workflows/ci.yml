@@ -20,7 +20,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Xcode 26 (Swift 6.2) is required: firebase-ios-sdk 13.2 declares Swift tools
       # 6.2. Pinned to the major version so the runner's newest installed 26.x is
       # used, rather than `latest-stable`, which may be a beta. Third-party action,
@@ -30,7 +30,7 @@ jobs:
           xcode-version: "26"
       # Firebase is a large package checkout; cache resolved packages keyed on the
       # pins so unchanged dependencies aren't re-cloned on every run.
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .spm
           key: spm-${{ runner.os }}-${{ hashFiles('InspektID.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
