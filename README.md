@@ -1,6 +1,15 @@
 # Inspekt.ID for iOS
 
 [![CI](https://github.com/gmrtd/InspektID-iOS/actions/workflows/ci.yml/badge.svg)](https://github.com/gmrtd/InspektID-iOS/actions/workflows/ci.yml)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=gmrtd_InspektID-iOS&metric=coverage)](https://sonarcloud.io/summary/new_code?id=gmrtd_InspektID-iOS)
+[![Lines of Code](https://sonarcloud.io/api/project_badges/measure?project=gmrtd_InspektID-iOS&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=gmrtd_InspektID-iOS)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=gmrtd_InspektID-iOS&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=gmrtd_InspektID-iOS)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=gmrtd_InspektID-iOS&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=gmrtd_InspektID-iOS)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=gmrtd_InspektID-iOS&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=gmrtd_InspektID-iOS)
+[![Vulnerabilities](https://sonarcloud.io/api/project_badges/measure?project=gmrtd_InspektID-iOS&metric=vulnerabilities)](https://sonarcloud.io/summary/new_code?id=gmrtd_InspektID-iOS)
+[![Code Smells](https://sonarcloud.io/api/project_badges/measure?project=gmrtd_InspektID-iOS&metric=code_smells)](https://sonarcloud.io/summary/new_code?id=gmrtd_InspektID-iOS)
+[![Technical Debt](https://sonarcloud.io/api/project_badges/measure?project=gmrtd_InspektID-iOS&metric=sqale_index)](https://sonarcloud.io/summary/new_code?id=gmrtd_InspektID-iOS)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/gmrtd/InspektID-iOS/badge)](https://scorecard.dev/viewer/?uri=github.com/gmrtd/InspektID-iOS)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Platform: iOS 18.2+](https://img.shields.io/badge/platform-iOS%2018.2%2B-lightgrey.svg)
 
