@@ -6,11 +6,13 @@
 import Foundation
 
 final class ScanHistoryStore {
-    static let shared = ScanHistoryStore()
+    static let shared = ScanHistoryStore(fileURL: defaultFileURL)
 
     private var items: [ScanHistoryItem] = []
 
-    private let fileURL: URL = {
+    private let fileURL: URL
+
+    static let defaultFileURL: URL = {
         let dir = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         // Ensure the directory exists (it may not on first launch).
@@ -23,7 +25,10 @@ final class ScanHistoryStore {
         return dir.appendingPathComponent("scan_history.json")
     }()
 
-    private init() {}
+    /// The app uses `shared`; tests pass a file in a temporary directory.
+    init(fileURL: URL) {
+        self.fileURL = fileURL
+    }
 
     // MARK: - Public interface
 
