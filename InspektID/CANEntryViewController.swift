@@ -130,11 +130,7 @@ final class CANEntryViewController: UIViewController {
     }
 
     @objc private func textChanged() {
-        // Clamp to 6 digits, digits only
-        let digits = (hiddenField.text ?? "")
-            .filter(\.isNumber)
-            .prefix(6)
-        let clamped = String(digits)
+        let clamped = CANInput.sanitized(hiddenField.text ?? "")
 
         // Prevent the text field from holding more than 6 chars
         if hiddenField.text != clamped {
@@ -142,7 +138,7 @@ final class CANEntryViewController: UIViewController {
         }
 
         updateBoxes(with: clamped)
-        continueButton.isEnabled = clamped.count == 6
+        continueButton.isEnabled = clamped.count == CANInput.length
     }
 
     private func updateBoxes(with digits: String) {
@@ -158,7 +154,7 @@ final class CANEntryViewController: UIViewController {
 
     @objc private func continueTapped() {
         let can = hiddenField.text ?? ""
-        guard can.count == 6 else { return }
+        guard can.count == CANInput.length else { return }
         hiddenField.resignFirstResponder()
         onCANEntered?(can)
     }
@@ -170,14 +166,7 @@ extension CANEntryViewController: UITextFieldDelegate {
     func textField(_ textField: UITextField,
                    shouldChangeCharactersIn range: NSRange,
                    replacementString string: String) -> Bool {
-        // Block non-numeric input (paste, etc.)
-        let allowed = CharacterSet.decimalDigits
-        guard string.unicodeScalars.allSatisfy({ allowed.contains($0) }) || string.isEmpty else {
-            return false
-        }
-        let current = textField.text ?? ""
-        let projected = (current as NSString).replacingCharacters(in: range, with: string)
-        return projected.count <= 6
+        CANInput.allowsEdit(current: textField.text ?? "", range: range, replacement: string)
     }
 }
 
