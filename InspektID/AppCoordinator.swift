@@ -183,10 +183,10 @@ final class AppCoordinator {
 
         let data: Data
         do {
-            data = try Self.readSecurityScoped(url)
+            data = try DocumentImport.readFile(at: url)
         } catch {
             TemporaryFiles.removeImportedCopy(url)
-            presentAlert(title: "Couldn't Import Document", message: errorMessage(for: error))
+            presentAlert(title: "Couldn't Import Document", message: DocumentImport.message(forReadError: error))
             return
         }
         // The bytes are in memory now; don't leave iOS's copy of the file behind.
@@ -207,64 +207,9 @@ final class AppCoordinator {
                     self.showDocument(chip)
                 case let .failure(error):
                     self.presentAlert(title: "Couldn't Import Document",
-                                       message: self.errorMessage(for: .verification(error)))
+                                       message: DocumentImport.message(for: .verification(error)))
                 }
             }
-        }
-    }
-
-    /// `LSSupportsOpeningDocumentsInPlace` means incoming URLs may point at the file's
-    /// original location (e.g. iCloud Drive) rather than an auto-copied sandbox file, so
-    /// reads must be security-scoped and coordinated rather than a plain `Data(contentsOf:)`.
-    private static func readSecurityScoped(_ url: URL) throws -> Data {
-        let accessedScope = url.startAccessingSecurityScopedResource()
-        defer { if accessedScope { url.stopAccessingSecurityScopedResource() } }
-
-        var coordinatorError: NSError?
-        var result: Result<Data, Error>?
-        NSFileCoordinator().coordinate(readingItemAt: url, error: &coordinatorError) { coordinatedURL in
-            result = Result {
-                // gmrtd rejects documents over 8 MiB anyway; check before loading a large file into memory.
-                if let size = try? coordinatedURL.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-                   size > maxImportFileSize {
-                    throw ImportFileTooLarge()
-                }
-                return try Data(contentsOf: coordinatedURL)
-            }
-        }
-        if let coordinatorError { throw coordinatorError }
-        return try result!.get()
-    }
-
-    private static let maxImportFileSize = 8 * 1024 * 1024
-    private struct ImportFileTooLarge: Error {}
-
-    private func errorMessage(for readError: Error) -> String {
-        if readError is ImportFileTooLarge {
-            return "This file is too large to be an exported document."
-        }
-        return errorMessage(for: .unreadableFile(readError))
-    }
-
-    private enum DocumentImportError {
-        case unreadableFile(Error)
-        case verification(DocumentJsonRegenerationError)
-    }
-
-    private func errorMessage(for error: DocumentImportError) -> String {
-        switch error {
-        case let .unreadableFile(underlying):
-            return "Couldn't read the selected file. \(underlying.localizedDescription)"
-        case .verification(.missingCbor):
-            return "This file doesn't contain a verifiable document."
-        case .verification(.verifierUnavailable):
-            return "This document could not be verified."
-        case let .verification(.verificationFailed(underlying)):
-            return "This document could not be verified. \(underlying.localizedDescription)"
-        case .verification(.invalidUtf8):
-            return "This file doesn't look like a valid Inspekt.ID document."
-        case .verification(.summaryDecodingFailed):
-            return "This document could not be verified."
         }
     }
 

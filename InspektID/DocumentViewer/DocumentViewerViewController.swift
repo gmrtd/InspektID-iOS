@@ -288,15 +288,26 @@ final class DocumentViewerViewController: UIViewController {
     }
 
     private func exportFilename() -> String {
-        guard let country = exportIssuingCountry, !country.isEmpty,
-              let docNumber = exportDocumentNumber, !docNumber.isEmpty else {
+        Self.exportFilename(issuingCountry: exportIssuingCountry, documentNumber: exportDocumentNumber)
+    }
+
+    /// `COUNTRY-DOCNUMBER.gmrtd`. Both values come from the chip, or from an imported file,
+    /// so anything other than letters and digits becomes "-", and each part is capped so
+    /// the name stays well within the file system's 255-byte limit.
+    static func exportFilename(issuingCountry: String?, documentNumber: String?) -> String {
+        guard let country = issuingCountry, !country.isEmpty,
+              let docNumber = documentNumber, !docNumber.isEmpty else {
             return "document.gmrtd"
         }
         return "\(sanitizeForFilename(country))-\(sanitizeForFilename(docNumber)).gmrtd"
     }
 
-    private func sanitizeForFilename(_ s: String) -> String {
+    // 2 × 30 scalars × up to 4 UTF-8 bytes, plus "-" and ".gmrtd", stays under 255 bytes.
+    private static let maxFilenamePartLength = 30
+
+    private static func sanitizeForFilename(_ s: String) -> String {
         let allowed = CharacterSet.alphanumerics
-        return String(s.unicodeScalars.map { allowed.contains($0) ? Character($0) : "-" })
+        let scalars = s.unicodeScalars.prefix(maxFilenamePartLength)
+        return String(scalars.map { allowed.contains($0) ? Character($0) : "-" })
     }
 }
