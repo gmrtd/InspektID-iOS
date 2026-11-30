@@ -47,15 +47,16 @@ enum NFCRecoveryAction {
 }
 
 /// UI copy for GmrtdKit's typed read-error taxonomy. E3 = chip not detected (positioning),
-/// E4 = read interrupted (motion/signal), E5 = chip type unsupported, E9 = access denied
-/// (wrong MRZ/CAN), E10 = credential not usable (e.g. a CAN without PACE).
+/// E4 = read interrupted (motion/signal), E5 = chip type unsupported, E9 = unlock failed
+/// (wrong MRZ/CAN or lost contact during authentication), E10 = credential not usable
+/// (e.g. a CAN without PACE).
 extension MRTDReadError {
     var title: String {
         switch self {
         case .notDetected: return "Chip not detected"
         case .interrupted: return "Read interrupted"
         case .unsupported: return "Chip not recognised"
-        case .accessDenied: return "Details don't match"
+        case .accessDenied: return "Couldn't unlock the chip"
         case .credentialNotUsable: return "Use the MRZ instead"
         case .notAuthentic: return "Document not authentic"
         case .invalidAAChallenge: return "Internal error"
@@ -72,7 +73,7 @@ extension MRTDReadError {
         case .unsupported:
             return "The chip wasn't recognised as a standard biometric chip. Make sure your document is biometric and try again."
         case .accessDenied:
-            return "The chip didn't accept the document details. Check the details printed on your document."
+            return "Keep the top of your phone against the document and try again. If the chip still won't unlock, check the printed details."
         case .credentialNotUsable:
             return "Scan the data strip on your document to unlock the chip."
         case .notAuthentic:
@@ -87,8 +88,8 @@ extension MRTDReadError {
     func recoveryActions(for credential: MRTDCredential, interruptions: Int) -> [NFCRecoveryAction] {
         switch self {
         case .accessDenied:
-            if case .can = credential { return [.reenterCAN, .scanMRZ] }
-            return [.scanMRZ]
+            if case .can = credential { return [.retry, .reenterCAN, .scanMRZ] }
+            return [.retry, .scanMRZ]
         case .credentialNotUsable:
             return [.scanMRZ]
         case .interrupted where interruptions >= 2:

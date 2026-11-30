@@ -6,6 +6,28 @@ import UIKit
 
 @MainActor
 struct ScanFlowTests {
+    @Test func lostContactDuringUnlockOffersRetryWithTheSameDetails() {
+        let error = MRTDReadError.accessDenied(underlying: "6F00")
+        #expect(NFCReadViewController.nfcSheetText(for: .readFailed(error)) == "Couldn't unlock the chip")
+        #expect(error.recoveryActions(for: .mrz(SampleDocumentTrigger.mrz), interruptions: 0) == [.retry, .scanMRZ])
+        #expect(error.recoveryActions(for: .can("123456"), interruptions: 0) == [.retry, .reenterCAN, .scanMRZ])
+    }
+
+    #if targetEnvironment(simulator)
+    @Test func tappingRetryAfterUnlockFailureStartsAnotherChipRead() throws {
+        let reader = NFCReadViewController(nfcService: MRTDReader(), credential: .mrz(SampleDocumentTrigger.mrz))
+        reader.onScanMRZ = { Issue.record("Retry opened the MRZ scanner") }
+        reader.loadViewIfNeeded()
+        reader.showError(.accessDenied(underlying: "6F00"))
+        try tap("Try Again", in: reader)
+
+        // The new read immediately shows the first interruption panel because the Simulator has no NFC.
+        let panel = try #require(reader.view.subviews.last)
+        #expect(button("Try Again", in: panel) != nil)
+        #expect(button("Rescan Data Strip", in: panel) == nil)
+    }
+    #endif
+
     @Test(arguments: [true, false])
     func historyChoiceSurvivesCorrectingCAN(saveToHistory: Bool) throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
