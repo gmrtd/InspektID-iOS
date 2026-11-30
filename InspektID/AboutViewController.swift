@@ -110,10 +110,11 @@ final class AboutViewController: UITableViewController {
             ]),
             AboutSection(title: "Privacy", rows: [
                 .text(
-                    "Each scan is automatically saved to your history on this device. " +
-                    "Saved scans are protected by iOS file encryption. Like other app data, they're " +
-                    "included in your iCloud or computer backups, but the app itself never sends them " +
-                    "anywhere.\n\n" +
+                    "At the start of each scan, choose Scan and Save to History or Scan Without Saving. " +
+                    "With Scan Without Saving, you can view the result once and export it if you choose.\n\n" +
+                    "The camera frames, the MRZ read by the camera, and any CAN you enter are used in memory. " +
+                    "The chip contains its own copy of the MRZ in Data Group 1 (DG1). Saved scans and exports include that copy. " +
+                    "iOS protects saved scans with file encryption. Your iCloud or computer backups can include them.\n\n" +
                     "You can delete individual scans from the Scan History screen, or clear all history from Settings.\n\n" +
                     "From a scan result, you can export the scanned document's data using the share " +
                     "button to save or send it elsewhere — for example to Files, Mail, or another app. " +

@@ -127,7 +127,7 @@ final class CameraPermissionPrimerViewController: UIViewController {
         iconView.setContentHuggingPriority(.required, for: .horizontal)
 
         let label       = UILabel()
-        label.text      = "Only used to read the MRZ — not saved"
+        label.text      = "Camera images are processed in memory."
         label.font      = .preferredFont(forTextStyle: .subheadline)
         label.textColor = .systemBlue
         label.numberOfLines = 0

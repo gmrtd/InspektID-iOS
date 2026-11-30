@@ -23,6 +23,11 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let coordinator = AppCoordinator(nav: nav)
         
         home.onStartPassportFlow = { [weak coordinator] in coordinator?.startPassportFlow() }
+        #if targetEnvironment(simulator)
+        home.onTrySample = { [weak coordinator] in
+            coordinator?.showSampleDocument(source: "simulator_home", saveToHistory: true)
+        }
+        #endif
         home.onShowHistory  = { [weak coordinator] in coordinator?.showHistory() }
         home.onShowSettings = { [weak coordinator] in coordinator?.showSettings() }
         
@@ -39,7 +44,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-ShowSampleDocument") {
-            coordinator.showSampleDocumentForDevelopment()
+            coordinator.showSampleDocument(source: "launch_argument", saveToHistory: true)
         }
         #endif
     }

@@ -7,6 +7,7 @@ import UIKit
 
 final class HomeViewController: UIViewController {
     var onStartPassportFlow: (() -> Void)?
+    var onTrySample: (() -> Void)?
     var onShowHistory: (() -> Void)?
     var onShowSettings: (() -> Void)?
 
@@ -56,6 +57,7 @@ final class HomeViewController: UIViewController {
             target: self,
             action: #selector(historyTapped)
         )
+        navigationItem.rightBarButtonItem?.accessibilityLabel = "Scan History"
     }
 
     // MARK: - Layout
@@ -111,9 +113,16 @@ final class HomeViewController: UIViewController {
             logoContainer,
             titleLabel,
             capabilityLabel,
-            scanButton,
-            recentScansCard
+            scanButton
         ])
+        if let onTrySample {
+            var config = UIButton.Configuration.tinted()
+            config.buttonSize = .large
+            config.cornerStyle = .large
+            let action = UIAction(title: "Try Sample Document") { _ in onTrySample() }
+            mainStack.addArrangedSubview(UIButton(configuration: config, primaryAction: action))
+        }
+        mainStack.addArrangedSubview(recentScansCard)
         mainStack.axis = .vertical
         mainStack.alignment = .fill
         mainStack.spacing = 20

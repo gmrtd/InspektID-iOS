@@ -15,48 +15,44 @@ final class AppCoordinator {
     let nav: UINavigationController
     private let ocr = VisionMRZOCRService()
     private let nfc = MRTDReader()
-    private var sessionCredential: MRTDCredential?
-    private var isSampleDocumentSession = false
-    private var isImportSession = false
+    private let historyStore: ScanHistoryStore
+    private var isLoadingSample = false
     private var documentPickerHandler: DocumentPickerHandler?
 
-    init(nav: UINavigationController) { self.nav = nav }
-
-    func startPassportFlow() {
-        // The welcome screen is shown at the start of every scan, not just the first.
-        showWelcome()
+    init(nav: UINavigationController, historyStore: ScanHistoryStore = .shared) {
+        self.nav = nav
+        self.historyStore = historyStore
     }
 
-    private func showWelcome() {
+    func startPassportFlow() {
         let vc = WelcomeViewController()
-        vc.onGetStarted = { [weak self] in
-            // Flag already set inside WelcomeViewController before this fires.
-            self?.showDocumentTypePicker()
+        vc.onStartScan = { [weak self] saveToHistory in
+            self?.showDocumentTypePicker(saveToHistory: saveToHistory)
         }
         nav.pushViewController(vc, animated: true)
     }
 
-    private func showDocumentTypePicker() {
+    private func showDocumentTypePicker(saveToHistory: Bool) {
         let vc = DocumentTypeViewController()
-        vc.onScanMRZ = { [weak self] in self?.startCameraFlow() }
-        vc.onEnterCAN = { [weak self] in self?.showCANEntry() }
+        vc.onScanMRZ = { [weak self] in self?.startCameraFlow(saveToHistory: saveToHistory) }
+        vc.onEnterCAN = { [weak self] in self?.showCANEntry(saveToHistory: saveToHistory) }
         nav.pushViewController(vc, animated: true)
     }
 
-    private func showCANEntry() {
+    private func showCANEntry(saveToHistory: Bool) {
         let vc = CANEntryViewController()
-        vc.onCANEntered = { [weak self] can in self?.showNFC(.can(can)) }
+        vc.onCANEntered = { [weak self] can in self?.showNFC(.can(can), saveToHistory: saveToHistory) }
         nav.pushViewController(vc, animated: true)
     }
 
-    private func showCameraPermissionPrimer() {
+    private func showCameraPermissionPrimer(saveToHistory: Bool) {
         let vc = CameraPermissionPrimerViewController()
-        vc.onGranted = { [weak self] in self?.startCameraFlow() }
+        vc.onGranted = { [weak self] in self?.startCameraFlow(saveToHistory: saveToHistory) }
         vc.onDenied  = { [weak self] in self?.presentCameraAccessAlert() }
         nav.pushViewController(vc, animated: true)
     }
 
-    private func startCameraFlow() {
+    private func startCameraFlow(saveToHistory: Bool) {
         // Camera preflight
         let status = CapabilityChecker.cameraStatus()
         if status == .denied || status == .restricted || !CapabilityChecker.cameraAvailable() {
@@ -65,7 +61,7 @@ final class AppCoordinator {
         }
         if status == .notDetermined {
             // Show primer screen before triggering the native permission dialog.
-            showCameraPermissionPrimer()
+            showCameraPermissionPrimer(saveToHistory: saveToHistory)
             return
         }
 
@@ -73,56 +69,53 @@ final class AppCoordinator {
 
         let scan = MRZScanViewController(ocrService: ocr)
         scan.title = "Scan the Data Strip"
-        scan.onMRZCaptured = { [weak self] mrz in
-            guard let s = mrz.mrzString else { return } // non-nil when valid
+        scan.onMRZCaptured = { [weak self, weak scan] mrz in
+            guard let self, let scan, self.nav.viewControllers.last === scan,
+                  let mrzString = mrz.mrzString else { return }
 
-            if SampleDocumentTrigger.matches(s) {
-                self?.showSampleDocument(source: "mrz_ocr")
+            if SampleDocumentTrigger.matches(mrzString) {
+                self.showSampleDocument(source: "mrz_ocr", saveToHistory: saveToHistory)
                 return
             }
 
-            self?.showNFC(.mrz(s))
+            self.showNFC(.mrz(mrzString), saveToHistory: saveToHistory)
         }
 
         nav.pushViewController(scan, animated: true)
     }
 
-    #if DEBUG
-    /// Debug builds only: opens gmrtd's sample document directly, for development and
-    /// screenshots in the Simulator, which has no camera to scan the sample MRZ.
-    /// Launch with the `-ShowSampleDocument` argument (see README).
-    func showSampleDocumentForDevelopment() {
-        showSampleDocument(source: "launch_argument")
-    }
-    #endif
-
-    private func showSampleDocument(source: String) {
-        sessionCredential = .mrz(SampleDocumentTrigger.mrz)
-        isSampleDocumentSession = true
+    func showSampleDocument(source: String, saveToHistory: Bool) {
+        guard !isLoadingSample, let presenter = nav.viewControllers.last else { return }
+        isLoadingSample = true
         AppAnalytics.log("sample_document_triggered", ["source": source])
 
-        DispatchQueue.global().async { [weak self] in
-            guard let self else { return }
-            do {
-                let result = try SampleDocument.load()
-                DispatchQueue.main.async {
-                    self.showDocument(ChipData(cborData: result.cborData, summary: result.summary, aaChallenge: result.aaChallenge, isSample: true))
-                }
-            } catch {
-                DispatchQueue.main.async {
-                    self.presentAlert(title: "Sample Document Unavailable",
-                                      message: error.localizedDescription)
+        DispatchQueue.global().async {
+            let result = Result { try SampleDocument.load() }
+            DispatchQueue.main.async { [weak self, weak presenter] in
+                guard let self else { return }
+                self.isLoadingSample = false
+                guard let presenter, self.nav.viewControllers.last === presenter else { return }
+                switch result {
+                case .success(let sample):
+                    let chip = ChipData(cborData: sample.cborData, summary: sample.summary,
+                                        aaChallenge: sample.aaChallenge, isSample: true)
+                    self.showDocument(chip, saveToHistory: saveToHistory)
+                case .failure(let error):
+                    self.presentAlert(title: "Sample Document Unavailable", message: error.localizedDescription)
                 }
             }
         }
     }
 
-    private func showNFC(_ credential: MRTDCredential) {
-        sessionCredential = credential
-        isSampleDocumentSession = false
+    private func showNFC(_ credential: MRTDCredential, saveToHistory: Bool) {
         let vc = NFCReadViewController(nfcService: nfc, credential: credential)
         vc.title = "Scan the Chip"
-        vc.onReadComplete = { [weak self] chip in self?.showDocument(chip) }
+        vc.onReadComplete = { [weak self, weak vc] chip in
+            guard let self, let vc, self.nav.viewControllers.last === vc else { return }
+            self.showDocument(chip, saveToHistory: saveToHistory, credential: credential)
+        }
+        vc.onScanMRZ = { [weak self] in self?.startCameraFlow(saveToHistory: saveToHistory) }
+        vc.onEnterCAN = { [weak self] in self?.showCANEntry(saveToHistory: saveToHistory) }
         vc.onCancel = { [weak self] in self?.nav.popViewController(animated: true) }
 
         // NB we pop the previous views first
@@ -176,9 +169,6 @@ final class AppCoordinator {
     /// `regenerate` is called with `aaChallenge: nil` — same state as history items saved
     /// before AA-challenge binding existed.
     func importDocument(from url: URL) {
-        isImportSession = true
-        isSampleDocumentSession = false
-        sessionCredential = nil
         AppAnalytics.log("document_import_triggered", ["source": "file"])
 
         let data: Data
@@ -204,7 +194,7 @@ final class AppCoordinator {
                                          aaChallenge: nil,
                                          isSample: false,
                                          isImported: true)
-                    self.showDocument(chip)
+                    self.showDocument(chip, saveToHistory: true)
                 case let .failure(error):
                     self.presentAlert(title: "Couldn't Import Document",
                                        message: DocumentImport.message(for: .verification(error)))
@@ -218,17 +208,17 @@ final class AppCoordinator {
         nav.pushViewController(vc, animated: true)
     }
 
-    private func logDocumentScanSessionCompleted(chip: ChipData) {
+    private func logDocumentScanSessionCompleted(chip: ChipData, credential: MRTDCredential?) {
         var params: [String: Any] = [
             "has_verifiable_document": chip.cborData != nil ? "true" : "false",
             "is_sample": chip.isSample ? "true" : "false",
         ]
-        if isSampleDocumentSession {
+        if chip.isSample {
             params["auth_method"] = "sample"
-        } else if isImportSession {
+        } else if chip.isImported {
             params["auth_method"] = "import"
         } else {
-            switch sessionCredential {
+            switch credential {
             case .mrz(let mrzString):
                 params["auth_method"] = "mrz"
                 let fmt: String
@@ -280,10 +270,12 @@ final class AppCoordinator {
         }
     }
 
-    private func showDocument(_ chip: ChipData) {
-        logDocumentScanSessionCompleted(chip: chip)
+    private func showDocument(_ chip: ChipData, saveToHistory: Bool, credential: MRTDCredential? = nil) {
+        logDocumentScanSessionCompleted(chip: chip, credential: credential)
         let item = ScanHistoryItem.make(from: chip)
-        ScanHistoryStore.shared.append(item)
+        if saveToHistory {
+            historyStore.append(item)
+        }
 
         // NB we pop the previous views first
         nav.popToRootViewController(animated: false)

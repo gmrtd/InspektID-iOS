@@ -8,9 +8,8 @@ import AVFoundation
 
 final class WelcomeViewController: UIViewController {
 
-    /// Called when the user taps "Get Started". The coordinator sets this to
-    /// continue the passport flow (camera permission check → MRZ scan).
-    var onGetStarted: (() -> Void)?
+    /// The history choice applies to this scan, including any retries.
+    var onStartScan: ((_ saveToHistory: Bool) -> Void)?
 
     /// Called when the user taps the back button. Falls back to popping the
     /// navigation stack if not set.
@@ -91,10 +90,10 @@ final class WelcomeViewController: UIViewController {
         content.addArrangedSubview(makeTrustFooter())
         content.setCustomSpacing(32, after: content.arrangedSubviews.last!)
 
-        // ── CTA button ────────────────────────────────────────────────────────
-        let button = makeGetStartedButton()
-        content.addArrangedSubview(button)
-        content.setCustomSpacing(0, after: button)
+        let saveButton = makeScanButton(saveToHistory: true)
+        content.addArrangedSubview(saveButton)
+        content.setCustomSpacing(8, after: saveButton)
+        content.addArrangedSubview(makeScanButton(saveToHistory: false))
 
         // Constraints
         let margin: CGFloat = 24
@@ -204,7 +203,7 @@ final class WelcomeViewController: UIViewController {
         lockIcon.setContentHuggingPriority(.required, for: .horizontal)
 
         let label = UILabel()
-        label.text          = "Your document data stays on your device and its backups unless you choose to share it"
+        label.text          = "Saved scans include the chip’s copy of the data strip and can be included in device backups."
         label.font          = .preferredFont(forTextStyle: .footnote)
         label.textColor     = .secondaryLabel
         label.numberOfLines = 0
@@ -230,17 +229,14 @@ final class WelcomeViewController: UIViewController {
         return box
     }
 
-    private func makeGetStartedButton() -> UIButton {
-        let button = UIButton(type: .system)
-        button.setTitle("Get Started", for: .normal)
-        button.titleLabel?.font  = .preferredFont(forTextStyle: .headline)
-        button.backgroundColor   = .systemBlue
-        button.setTitleColor(.white, for: .normal)
-        button.layer.cornerRadius = 12
-        button.translatesAutoresizingMaskIntoConstraints = false
-        button.heightAnchor.constraint(equalToConstant: 52).isActive = true
-        button.addTarget(self, action: #selector(getStartedTapped), for: .touchUpInside)
-        return button
+    private func makeScanButton(saveToHistory: Bool) -> UIButton {
+        var config: UIButton.Configuration = saveToHistory ? .filled() : .plain()
+        config.buttonSize = .large
+        config.cornerStyle = .large
+        let title = saveToHistory ? "Scan and Save to History" : "Scan Without Saving"
+        return UIButton(configuration: config, primaryAction: UIAction(title: title) { [weak self] _ in
+            self?.onStartScan?(saveToHistory)
+        })
     }
 
     private func addBackButton() {
@@ -270,10 +266,6 @@ final class WelcomeViewController: UIViewController {
         } else {
             navigationController?.popViewController(animated: true)
         }
-    }
-
-    @objc private func getStartedTapped() {
-        onGetStarted?()
     }
 }
 
