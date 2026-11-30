@@ -1,3 +1,4 @@
+import AVFoundation
 import GmrtdKit
 import Testing
 import UIKit
@@ -12,11 +13,7 @@ struct ScanFlowTests {
         let history = ScanHistoryStore(fileURL: url)
         let nav = UINavigationController(rootViewController: UIViewController())
         let coordinator = AppCoordinator(nav: nav, historyStore: history)
-        coordinator.startPassportFlow()
-
-        let welcome = try #require(nav.viewControllers.last as? WelcomeViewController)
-        try tap(saveToHistory ? "Scan and Save to History" : "Scan Without Saving", in: welcome)
-        let methods = try #require(nav.viewControllers.last as? DocumentTypeViewController)
+        let methods = try chooseScan(saveToHistory: saveToHistory, with: coordinator)
         methods.onEnterCAN?()
         let entry = try #require(nav.viewControllers.last as? CANEntryViewController)
         entry.onCANEntered?("123456")
@@ -32,13 +29,48 @@ struct ScanFlowTests {
         let correctedReader = try #require(nav.viewControllers.last as? NFCReadViewController)
         correctedReader.onReadComplete?(ChipData(cborData: nil, summary: nil))
         #expect(nav.viewControllers.last is DocumentViewerViewController)
+        expectHistory(history, at: url, saved: saveToHistory)
+    }
 
-        let reloaded = ScanHistoryStore(fileURL: url)
-        reloaded.load()
-        let expectedCount = saveToHistory ? 1 : 0
-        #expect(history.all().count == expectedCount)
-        #expect(reloaded.all().count == expectedCount)
-        #expect(FileManager.default.fileExists(atPath: url.path) == saveToHistory)
+    @Test(arguments: [true, false])
+    func historyChoiceSurvivesCameraPermissionAndMRZRescan(saveToHistory: Bool) throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let history = ScanHistoryStore(fileURL: url)
+        let nav = UINavigationController(rootViewController: UIViewController())
+        var cameraStatus = AVAuthorizationStatus.notDetermined
+        let coordinator = AppCoordinator(nav: nav, historyStore: history,
+                                         cameraStatus: { cameraStatus }, cameraAvailable: { true })
+        let methods = try chooseScan(saveToHistory: saveToHistory, with: coordinator)
+        methods.onScanMRZ?()
+        let primer = try #require(nav.viewControllers.last as? CameraPermissionPrimerViewController)
+        cameraStatus = .authorized
+        primer.onGranted?()
+
+        let scanner = try #require(nav.viewControllers.last as? MRZScanViewController)
+        let mrz = MRZScanResult(mrzString: MRZLocatorTests.td3Line1 + MRZLocatorTests.td3Line2,
+                                recognized: [], potentialMRZIndices: [], validMRZIndices: [], candidatesTried: 1)
+        scanner.onMRZCaptured?(mrz)
+        let reader = try #require(nav.viewControllers.last as? NFCReadViewController)
+        reader.loadViewIfNeeded()
+        reader.showError(.accessDenied(underlying: "test"))
+        try tap("Rescan Data Strip", in: reader)
+        let rescan = try #require(nav.viewControllers.last as? MRZScanViewController)
+        #expect(rescan !== scanner)
+
+        // Results from the rejected scan can still arrive after the user chooses to rescan.
+        let chip = ChipData(cborData: nil, summary: nil)
+        scanner.onMRZCaptured?(mrz)
+        reader.onReadComplete?(chip)
+        #expect(nav.viewControllers.last === rescan)
+        expectHistory(history, at: url, saved: false)
+
+        rescan.onMRZCaptured?(mrz)
+        let secondReader = try #require(nav.viewControllers.last as? NFCReadViewController)
+        #expect(secondReader !== reader)
+        secondReader.onReadComplete?(chip)
+        #expect(nav.viewControllers.last is DocumentViewerViewController)
+        expectHistory(history, at: url, saved: saveToHistory)
     }
 
     @Test func rescanAfterTwoInterruptionsInvokesScanner() throws {
@@ -66,6 +98,22 @@ struct ScanFlowTests {
         try tap("Scan Data Strip", in: reader)
         #expect(scanned)
         #expect(button("Re-enter CAN", in: reader.view) == nil)
+    }
+
+    private func chooseScan(saveToHistory: Bool, with coordinator: AppCoordinator) throws -> DocumentTypeViewController {
+        coordinator.startPassportFlow()
+        let welcome = try #require(coordinator.nav.viewControllers.last as? WelcomeViewController)
+        try tap(saveToHistory ? "Scan and Save to History" : "Scan Without Saving", in: welcome)
+        return try #require(coordinator.nav.viewControllers.last as? DocumentTypeViewController)
+    }
+
+    private func expectHistory(_ history: ScanHistoryStore, at url: URL, saved: Bool) {
+        let reloaded = ScanHistoryStore(fileURL: url)
+        reloaded.load()
+        let expectedCount = saved ? 1 : 0
+        #expect(history.all().count == expectedCount)
+        #expect(reloaded.all().count == expectedCount)
+        #expect(FileManager.default.fileExists(atPath: url.path) == saved)
     }
 
     private func tap(_ title: String, in controller: UIViewController) throws {

@@ -16,12 +16,18 @@ final class AppCoordinator {
     private let ocr = VisionMRZOCRService()
     private let nfc = MRTDReader()
     private let historyStore: ScanHistoryStore
+    private let cameraStatus: () -> AVAuthorizationStatus
+    private let cameraAvailable: () -> Bool
     private var isLoadingSample = false
     private var documentPickerHandler: DocumentPickerHandler?
 
-    init(nav: UINavigationController, historyStore: ScanHistoryStore = .shared) {
+    init(nav: UINavigationController, historyStore: ScanHistoryStore = .shared,
+         cameraStatus: @escaping () -> AVAuthorizationStatus = CapabilityChecker.cameraStatus,
+         cameraAvailable: @escaping () -> Bool = CapabilityChecker.cameraAvailable) {
         self.nav = nav
         self.historyStore = historyStore
+        self.cameraStatus = cameraStatus
+        self.cameraAvailable = cameraAvailable
     }
 
     func startPassportFlow() {
@@ -54,8 +60,8 @@ final class AppCoordinator {
 
     private func startCameraFlow(saveToHistory: Bool) {
         // Camera preflight
-        let status = CapabilityChecker.cameraStatus()
-        if status == .denied || status == .restricted || !CapabilityChecker.cameraAvailable() {
+        let status = cameraStatus()
+        if status == .denied || status == .restricted || !cameraAvailable() {
             presentCameraAccessAlert()
             return
         }
