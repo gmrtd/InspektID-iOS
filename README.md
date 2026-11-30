@@ -33,7 +33,7 @@ It's the source of the official [Inspekt.ID](https://inspekt.id) app, and a comp
    - **Passive Authentication** checks that the data was signed by the issuing country and hasn't been altered, following the trust chain from the Document Signer to a country signing certificate (CSCA), including link certificates.
    - **Active Authentication, Chip Authentication or PACE-CAM**, where the document supports them, check that the chip is the original and not a copy.
 4. **Explains the result:** a plain-language summary ("Data Verified", "Original Chip") and a technical view of every data group, certificate and session detail, with a hex view of the raw data.
-5. **Keeps a history** of scans on the device. Scans can be exported as `.gmrtd` files and imported again, here or on another device, and are re-verified on import.
+5. **Lets you choose whether to save each scan.** Choose **Scan and Save to History** to keep the result on this device, or **Scan Without Saving** to view it once. Either result can be exported as a `.gmrtd` file. Imports are re-verified and added to history.
 
 ## How it fits together
 
@@ -66,6 +66,7 @@ The app does no cryptography of its own: reading and verification happen in gmrt
 | `InspektID/SettingsViewController.swift`, `AboutViewController.swift` | Settings, reading options and About |
 | `InspektID/AppAnalytics.swift` | Optional Firebase Analytics and Crashlytics (see [Analytics](#analytics-and-crash-reporting)) |
 | `InspektIDTests/` | Unit tests |
+| `InspektIDUITests/` | Simulator UI test for the sample document and scan history |
 | `Config/` | Signing configuration and the Firebase template |
 
 ### Where GmrtdKit is used
@@ -107,10 +108,7 @@ Swift Package Manager fetches the dependencies (GmrtdKit and Firebase) when the 
 
 #### Trying it without a document
 
-Debug builds accept a launch argument that opens gmrtd's built-in sample document, so you can see the full result screens in the Simulator:
-
-1. **Product → Scheme → Edit Scheme… → Run → Arguments**
-2. Under *Arguments Passed On Launch*, add `-ShowSampleDocument`.
+On the Simulator Home screen, tap **Try Sample Document**. Open **Technical** to inspect the chip data, or reopen the specimen from **Scan History**. For screenshots or automation, Debug builds also accept the launch argument `-ShowSampleDocument`.
 
 On an iPhone, you can also scan the sample MRZ in `InspektID/SampleDocumentTrigger.swift` (issuing state `UTO`, ICAO's fictitious test country) from your screen.
 
@@ -184,15 +182,16 @@ If you plan to distribute your build, read [TRADEMARKS.md](TRADEMARKS.md) first:
 ```sh
 xcodebuild test -project InspektID.xcodeproj -scheme InspektID \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
-  -only-testing:InspektIDTests CODE_SIGNING_ALLOWED=NO
+  CODE_SIGNING_ALLOWED=NO
 ```
 
-Use any iPhone Simulator you have installed. The tests need no team or signing. CI runs the same tests on every pull request (`.github/workflows/ci.yml`).
+Use any supported iPhone Simulator you have installed. This runs the unit tests and the sample-document UI test. CI runs both on every pull request (`.github/workflows/ci.yml`).
 
 ## Privacy
 
 - **Reading and verification happen on the device.** No document data, MRZ, CAN or chip contents are sent to any server. The app makes no network requests of its own; the only network traffic is Firebase, in official builds (see below).
-- **The MRZ and CAN are never stored.** Camera frames are processed in memory and never saved.
+- **Camera frames and unlock credentials are processed in memory.** The app uses the camera-read MRZ or the CAN you enter to unlock the chip. The chip holds its own copy of the MRZ in Data Group 1 (DG1). Saved scans and exported files include that copy.
+- **Scan Without Saving** displays the result without adding it to history or device backups. You can still explicitly export the result before closing it.
 - **Scan history is stored on the device**, in the app's container, with `NSFileProtectionComplete`. Like other app data, it's included in the device's iCloud or computer backups. It can be deleted one scan at a time, or all at once in Settings (**Reset All History**), which also deletes any leftover export and import files.
 - **Exports are not encrypted.** A `.gmrtd` export contains everything read from the chip, including the face image. The app says so, and the temporary copy is deleted once the share sheet closes.
 - **The app switcher** shows a cover instead of the screen while the app is in the background.

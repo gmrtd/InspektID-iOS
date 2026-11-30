@@ -30,6 +30,22 @@ extension NFCReadViewController {
 
 // MARK: - Error copy
 
+enum NFCRecoveryAction {
+    case retry
+    case reenterCAN
+    case scanMRZ
+
+    func title(for credential: MRTDCredential) -> String {
+        switch self {
+        case .retry: return "Try Again"
+        case .reenterCAN: return "Re-enter CAN"
+        case .scanMRZ:
+            if case .mrz = credential { return "Rescan Data Strip" }
+            return "Scan Data Strip"
+        }
+    }
+}
+
 /// UI copy for GmrtdKit's typed read-error taxonomy. E3 = chip not detected (positioning),
 /// E4 = read interrupted (motion/signal), E5 = chip type unsupported, E9 = access denied
 /// (wrong MRZ/CAN), E10 = credential not usable (e.g. a CAN without PACE).
@@ -56,15 +72,29 @@ extension MRTDReadError {
         case .unsupported:
             return "The chip wasn't recognised as a standard biometric chip. Make sure your document is biometric and try again."
         case .accessDenied:
-            return "The chip didn't accept the details entered. Tap Cancel and check the MRZ or CAN, then scan again."
+            return "The chip didn't accept the document details. Check the details printed on your document."
         case .credentialNotUsable:
-            return "This document can't be read with the CAN. Tap Cancel and scan the MRZ instead."
+            return "Scan the data strip on your document to unlock the chip."
         case .notAuthentic:
             return "The chip was read, but the document couldn't be verified as authentic. Scanning it again won't change this."
         case .invalidAAChallenge:
             return "Something went wrong before the scan could start. Please try again."
         case .summaryDecodingFailed:
             return "Something went wrong while processing the scan. Please try again."
+        }
+    }
+
+    func recoveryActions(for credential: MRTDCredential, interruptions: Int) -> [NFCRecoveryAction] {
+        switch self {
+        case .accessDenied:
+            if case .can = credential { return [.reenterCAN, .scanMRZ] }
+            return [.scanMRZ]
+        case .credentialNotUsable:
+            return [.scanMRZ]
+        case .interrupted where interruptions >= 2:
+            return [.retry, .scanMRZ]
+        default:
+            return [.retry]
         }
     }
 }
@@ -74,6 +104,8 @@ final class NFCReadViewController: UIViewController {
     private let credential: MRTDCredential
     var onReadComplete: ((ChipData) -> Void)?
     var onCancel: (() -> Void)?
+    var onScanMRZ: (() -> Void)?
+    var onEnterCAN: (() -> Void)?
 
     // Pre-scan instruction UI (visible before session starts)
     private let diagram = NFCPositioningDiagramView(variant: .full)
@@ -372,18 +404,23 @@ final class NFCReadViewController: UIViewController {
         #endif
 
         sessionFinished = false
+        let attempt = nfcAttemptCount
         chipDetectedHaptic.prepare()
         armWatchdog()
 
         nfcService.onChipConnected = { [weak self] aid in
             DispatchQueue.main.async {
-                self?.selectedAID = aid
-                self?.handleChipConnected()
+                guard let self, self.isActiveAttempt(attempt) else { return }
+                self.selectedAID = aid
+                self.handleChipConnected()
             }
         }
         nfcService.alertMessageProvider = { Self.nfcSheetText(for: $0) }
         nfcService.onStatus = { [weak self] status in
-            DispatchQueue.main.async { self?.statusLabel.text = status.defaultMessage }
+            DispatchQueue.main.async {
+                guard let self, self.isActiveAttempt(attempt) else { return }
+                self.statusLabel.text = status.defaultMessage
+            }
         }
 
         let options = MRTDReadOptions(
@@ -397,7 +434,7 @@ final class NFCReadViewController: UIViewController {
 
         nfcService.read(credential: credential, options: options, completion: { [weak self] result in
             DispatchQueue.main.async {
-                guard let self else { return }
+                guard let self, self.isActiveAttempt(attempt) else { return }
                 self.disarmWatchdog()
                 self.stopHapticTimer()
                 self.completeProgressBar()
@@ -461,9 +498,14 @@ final class NFCReadViewController: UIViewController {
 
     // MARK: - Watchdog
 
+    private func isActiveAttempt(_ attempt: Int) -> Bool {
+        !sessionFinished && nfcAttemptCount == attempt
+    }
+
     private func armWatchdog() {
         let item = DispatchWorkItem { [weak self] in
             guard let self, !self.sessionFinished else { return }
+            self.disarmWatchdog()
             self.nfcService.cancel()
             self.showError(.interrupted(underlying: "watchdog timeout — no session completion after 30s"))
         }
@@ -479,7 +521,7 @@ final class NFCReadViewController: UIViewController {
 
     // MARK: - Error routing
 
-    private func showError(_ typed: MRTDReadError) {
+    func showError(_ typed: MRTDReadError) {
         logNFCScanFailed(typed)
         switch typed {
         case .notDetected:
@@ -571,6 +613,7 @@ final class NFCReadViewController: UIViewController {
     private func dismissErrorPanel(animated: Bool) {
         guard let panel = errorPanel else { return }
         errorPanel = nil
+        panel.isUserInteractionEnabled = false
         if animated {
             UIView.animate(withDuration: 0.25, animations: {
                 panel.transform = CGAffineTransform(translationX: 0, y: panel.bounds.height + 300)
@@ -641,32 +684,15 @@ final class NFCReadViewController: UIViewController {
             }
         }
 
-        // Primary button: Try Again
-        let tryAgainButton = UIButton(type: .system)
-        tryAgainButton.setTitle("Try Again", for: .normal)
-        tryAgainButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
-        tryAgainButton.backgroundColor = view.tintColor
-        tryAgainButton.setTitleColor(.white, for: .normal)
-        tryAgainButton.layer.cornerRadius = 12
-        tryAgainButton.contentEdgeInsets = UIEdgeInsets(top: 14, left: 24, bottom: 14, right: 24)
-        tryAgainButton.addAction(UIAction { [weak self] _ in
-            self?.dismissErrorPanel(animated: true)
-            self?.showScanningState()
-            self?.start()
-        }, for: .touchUpInside)
-        arrangedViews.append(tryAgainButton)
-
-        // E4-specific secondary: Rescan Data Strip (only after 2+ failures)
-        if case .interrupted = error, totalE4Count >= 2 {
-            let rescanButton = UIButton(type: .system)
-            rescanButton.setTitle("Rescan Data Strip", for: .normal)
-            rescanButton.titleLabel?.font = .preferredFont(forTextStyle: .subheadline)
-            rescanButton.addAction(UIAction { [weak self] _ in
-                self?.dismissErrorPanel(animated: false)
-                self?.disarmWatchdog()
-                self?.onCancel?()
-            }, for: .touchUpInside)
-            arrangedViews.append(rescanButton)
+        let actions = error.recoveryActions(for: credential, interruptions: totalE4Count)
+        for (index, action) in actions.enumerated() {
+            var config: UIButton.Configuration = index == 0 ? .filled() : .plain()
+            config.buttonSize = .large
+            config.cornerStyle = .large
+            let primaryAction = UIAction(title: action.title(for: credential)) { [weak self] _ in
+                self?.recover(using: action)
+            }
+            arrangedViews.append(UIButton(configuration: config, primaryAction: primaryAction))
         }
 
         let contentStack = UIStackView(arrangedSubviews: arrangedViews)
@@ -688,11 +714,19 @@ final class NFCReadViewController: UIViewController {
             contentStack.leadingAnchor.constraint(equalTo: container.layoutMarginsGuide.leadingAnchor),
             contentStack.trailingAnchor.constraint(equalTo: container.layoutMarginsGuide.trailingAnchor),
             contentStack.bottomAnchor.constraint(equalTo: container.safeAreaLayoutGuide.bottomAnchor, constant: -24),
-
-            tryAgainButton.heightAnchor.constraint(equalToConstant: 50),
         ])
 
         return container
+    }
+
+    private func recover(using action: NFCRecoveryAction) {
+        switch action {
+        case .retry:
+            dismissErrorPanel(animated: true)
+            startTapped()
+        case .reenterCAN: onEnterCAN?()
+        case .scanMRZ: onScanMRZ?()
+        }
     }
 
     private func buildTipsStack() -> UIStackView {

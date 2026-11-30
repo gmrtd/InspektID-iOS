@@ -25,6 +25,13 @@
 			remoteGlobalIDString = 5517701A2D809506004B9693;
 			remoteInfo = InspektID;
 		};
+		7A1D05032FCEFFFF00A00001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 551770132D809506004B9693 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5517701A2D809506004B9693;
+			remoteInfo = InspektID;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -48,6 +55,7 @@
 		55E4D6CF2D919A1700BA5957 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		5A0C0F1E2EF0000100A1B2C3 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		5A0C0F212EF0000100A1B2C3 /* Local.example.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Local.example.xcconfig; sourceTree = "<group>"; };
+		7A1D05032FCEFFFF00A00002 /* InspektIDUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = InspektIDUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -72,6 +80,11 @@
 		551770372D809508004B9693 /* InspektIDTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = InspektIDTests;
+			sourceTree = "<group>";
+		};
+		7A1D05032FCEFFFF00A00003 /* InspektIDUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = InspektIDUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -99,6 +112,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A1D05032FCEFFFF00A00004 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -107,6 +127,7 @@
 			children = (
 				5517701D2D809506004B9693 /* InspektID */,
 				551770372D809508004B9693 /* InspektIDTests */,
+				7A1D05032FCEFFFF00A00003 /* InspektIDUITests */,
 				5A0C0F1F2EF0000100A1B2C3 /* Config */,
 				551770522D80951C004B9693 /* Frameworks */,
 				5517701C2D809506004B9693 /* Products */,
@@ -118,6 +139,7 @@
 			children = (
 				5517701B2D809506004B9693 /* InspektID.app */,
 				551770342D809508004B9693 /* InspektIDTests.xctest */,
+				7A1D05032FCEFFFF00A00002 /* InspektIDUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -195,6 +217,27 @@
 			productReference = 551770342D809508004B9693 /* InspektIDTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		7A1D05032FCEFFFF00A00005 /* InspektIDUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A1D05032FCEFFFF00A0000B /* Build configuration list for PBXNativeTarget "InspektIDUITests" */;
+			buildPhases = (
+				7A1D05032FCEFFFF00A00007 /* Sources */,
+				7A1D05032FCEFFFF00A00004 /* Frameworks */,
+				7A1D05032FCEFFFF00A00006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7A1D05032FCEFFFF00A00008 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7A1D05032FCEFFFF00A00003 /* InspektIDUITests */,
+			);
+			name = InspektIDUITests;
+			productName = InspektIDUITests;
+			productReference = 7A1D05032FCEFFFF00A00002 /* InspektIDUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -210,6 +253,10 @@
 					};
 					551770332D809508004B9693 = {
 						CreatedOnToolsVersion = 16.2;
+						TestTargetID = 5517701A2D809506004B9693;
+					};
+					7A1D05032FCEFFFF00A00005 = {
+						CreatedOnToolsVersion = 26.3;
 						TestTargetID = 5517701A2D809506004B9693;
 					};
 				};
@@ -234,6 +281,7 @@
 			targets = (
 				5517701A2D809506004B9693 /* InspektID */,
 				551770332D809508004B9693 /* InspektIDTests */,
+				7A1D05032FCEFFFF00A00005 /* InspektIDUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -247,6 +295,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		551770322D809508004B9693 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A1D05032FCEFFFF00A00006 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -270,6 +325,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A1D05032FCEFFFF00A00007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -277,6 +339,11 @@
 			isa = PBXTargetDependency;
 			target = 5517701A2D809506004B9693 /* InspektID */;
 			targetProxy = 551770352D809508004B9693 /* PBXContainerItemProxy */;
+		};
+		7A1D05032FCEFFFF00A00008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5517701A2D809506004B9693 /* InspektID */;
+			targetProxy = 7A1D05032FCEFFFF00A00001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -515,6 +582,30 @@
 			};
 			name = Release;
 		};
+		7A1D05032FCEFFFF00A00009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).UITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = InspektID;
+			};
+			name = Debug;
+		};
+		7A1D05032FCEFFFF00A0000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).UITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = InspektID;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -541,6 +632,15 @@
 			buildConfigurations = (
 				5517704D2D809508004B9693 /* Debug */,
 				5517704E2D809508004B9693 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A1D05032FCEFFFF00A0000B /* Build configuration list for PBXNativeTarget "InspektIDUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A1D05032FCEFFFF00A00009 /* Debug */,
+				7A1D05032FCEFFFF00A0000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

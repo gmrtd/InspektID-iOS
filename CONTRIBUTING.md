@@ -14,7 +14,7 @@ Issues, pull requests, test fixtures and screenshots must not contain real passp
 
 ## Development setup
 
-See [Getting started](README.md#getting-started) in the README. You can work on most of the app in the Simulator: launch with `-ShowSampleDocument` to open the sample document. Reading a real chip needs an iPhone with NFC and a paid Apple Developer Program membership.
+See [Getting started](README.md#getting-started) in the README. Tap **Try Sample Document** on the Simulator Home screen to exercise the result screens and history. Debug builds also accept `-ShowSampleDocument` at launch. Reading a real chip needs an iPhone with NFC and a paid Apple Developer Program membership.
 
 ## Pull requests
 

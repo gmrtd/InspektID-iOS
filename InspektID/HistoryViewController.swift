@@ -70,6 +70,7 @@ final class HistoryCell: UITableViewCell {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     func configure(with item: ScanHistoryItem) {
+        accessibilityIdentifier = item.id.uuidString
         nameLabel.text = item.displayName.isEmpty ? "Unknown" : item.displayName
         importedIcon.isHidden = !item.isImported
         importedIcon.accessibilityLabel = item.isImported ? "Imported" : nil

@@ -41,6 +41,16 @@
                ReferencedContainer = "container:InspektID.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "7A1D05032FCEFFFF00A00005"
+               BuildableName = "InspektIDUITests.xctest"
+               BlueprintName = "InspektIDUITests"
+               ReferencedContainer = "container:InspektID.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

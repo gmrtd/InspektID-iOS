@@ -57,7 +57,6 @@ jobs:
             -project InspektID.xcodeproj \
             -scheme InspektID \
             -destination "id=$DEVICE_ID" \
-            -only-testing:InspektIDTests \
             -clonedSourcePackagesDirPath .spm \
             -enableCodeCoverage YES \
             -resultBundlePath Result.xcresult \
@@ -103,7 +102,7 @@ jobs:
             -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
             -Dsonar.sources=InspektID
-            -Dsonar.tests=InspektIDTests
+            -Dsonar.tests=InspektIDTests,InspektIDUITests
             -Dsonar.sourceEncoding=UTF-8
             -Dsonar.coverageReportPaths=coverage.xml
             -Dsonar.issue.ignore.multicriteria=e1,e2,e3
