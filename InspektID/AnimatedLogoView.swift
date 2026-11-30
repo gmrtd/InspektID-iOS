@@ -218,25 +218,35 @@ final class AnimatedLogoView: UIView {
         UIView.animate(withDuration: 1.1, delay: 0, options: [.curveEaseInOut], animations: {
             self.scanBarView.transform = CGAffineTransform(translationX: 0, y: travel)
         }, completion: { [weak self] _ in
-            guard let self, self.isAnimating else { return }
-            UIView.animate(withDuration: 0.2) { self.scanBarView.alpha = 0 }
-            UIView.animate(
-                withDuration: 0.45, delay: 0.05,
-                usingSpringWithDamping: 0.6, initialSpringVelocity: 0.4,
-                options: [], animations: {
-                    self.badgeBackground.alpha = 1
-                    self.badgeIcon.alpha = 1
-                    self.badgeIcon.transform = .identity
-                }, completion: { _ in
-                    guard self.isAnimating else { return }
-                    UIView.animate(withDuration: 0.3, delay: 1.0, animations: {
-                        self.badgeBackground.alpha = 0
-                        self.badgeIcon.alpha = 0
-                    }, completion: { _ in
-                        self.runCycle()
-                    })
-                }
-            )
+            self?.showBadge()
+        })
+    }
+
+    /// Fades the scan bar out and springs the checkmark badge in.
+    private func showBadge() {
+        guard isAnimating else { return }
+        UIView.animate(withDuration: 0.2) { self.scanBarView.alpha = 0 }
+        UIView.animate(
+            withDuration: 0.45, delay: 0.05,
+            usingSpringWithDamping: 0.6, initialSpringVelocity: 0.4,
+            options: [], animations: {
+                self.badgeBackground.alpha = 1
+                self.badgeIcon.alpha = 1
+                self.badgeIcon.transform = .identity
+            }, completion: { [weak self] _ in
+                self?.hideBadge()
+            }
+        )
+    }
+
+    /// Holds the badge for a second, fades it out, then starts the next cycle.
+    private func hideBadge() {
+        guard isAnimating else { return }
+        UIView.animate(withDuration: 0.3, delay: 1.0, animations: {
+            self.badgeBackground.alpha = 0
+            self.badgeIcon.alpha = 0
+        }, completion: { [weak self] _ in
+            self?.runCycle()
         })
     }
 }

@@ -171,13 +171,7 @@ final class DocumentTypeViewController: UIViewController {
         ])
 
         // Highlight on tap
-        card.addAction(UIAction { [weak card] _ in
-            UIView.animate(withDuration: 0.1) {
-                card?.alpha = 0.6
-            } completion: { _ in
-                UIView.animate(withDuration: 0.15) { card?.alpha = 1 }
-            }
-        }, for: .touchDown)
+        card.addAction(UIAction { [weak card] _ in card?.flashHighlight() }, for: .touchDown)
 
         return card
     }
@@ -201,5 +195,16 @@ private extension UIFont {
     func withTraits(_ traits: UIFontDescriptor.SymbolicTraits) -> UIFont {
         guard let descriptor = fontDescriptor.withSymbolicTraits(traits) else { return self }
         return UIFont(descriptor: descriptor, size: 0)
+    }
+}
+
+private extension UIView {
+    /// Briefly dims the view to acknowledge a tap.
+    func flashHighlight() {
+        UIView.animate(withDuration: 0.1) {
+            self.alpha = 0.6
+        } completion: { _ in
+            UIView.animate(withDuration: 0.15) { self.alpha = 1 }
+        }
     }
 }

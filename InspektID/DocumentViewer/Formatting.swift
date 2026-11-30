@@ -64,3 +64,10 @@ func formatDate(_ input: String) -> String {
     default: return input
     }
 }
+
+extension Data {
+    /// Upper-case hex bytes separated by spaces, e.g. "0A 1B FF".
+    var spacedHex: String {
+        map { String(format: "%02X", $0) }.joined(separator: " ")
+    }
+}

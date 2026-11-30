@@ -297,7 +297,7 @@ enum Icao9303Sections {
                 let hashRows: [PassportRow] = hashes.compactMap { entry in
                     guard let dgNum = entry["dataGroupNumber"].int,
                           let hash  = entry["dataGroupHashValue"].string else { return nil }
-                    let hex = Data(base64Encoded: hash).map { $0.map { String(format: "%02X", $0) }.joined(separator: " ") } ?? hash
+                    let hex = Data(base64Encoded: hash)?.spacedHex ?? hash
                     return PassportRow(kind: .monoKeyValue(key: "DG\(dgNum)", value: hex))
                 }
                 if !hashRows.isEmpty {
