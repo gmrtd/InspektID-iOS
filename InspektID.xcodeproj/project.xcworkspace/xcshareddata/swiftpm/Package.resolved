@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/gmrtd/gmrtd-ios.git",
       "state" : {
-        "revision" : "bf99c9f0315f95ca1394389a486a8d29a9cf582e",
-        "version" : "1.4.9"
+        "revision" : "d2e34cc9273f13a491746a897ecc213e58bff6f4",
+        "version" : "1.4.10"
       }
     },
     {
