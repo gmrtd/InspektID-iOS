@@ -8,8 +8,8 @@ Versions are the ones pinned in `InspektID.xcodeproj/project.xcworkspace/xcshare
 
 | Package | Version | Licence | Linked into the app? |
 |---|---|---|---|
-| [GmrtdKit (gmrtd-ios)](https://github.com/gmrtd/gmrtd-ios) | 1.4.5 | MIT | Yes |
-| [gmrtd](https://github.com/gmrtd/gmrtd) (`Gmrtd.xcframework`, via GmrtdKit) | 1.11.1 | MIT | Yes |
+| [GmrtdKit (gmrtd-ios)](https://github.com/gmrtd/gmrtd-ios) | 1.4.11 | MIT | Yes |
+| [gmrtd](https://github.com/gmrtd/gmrtd) (`Gmrtd.xcframework`, via GmrtdKit) | 1.12.0 | MIT | Yes |
 | [firebase-ios-sdk](https://github.com/firebase/firebase-ios-sdk): FirebaseCore, FirebaseAnalyticsCore, FirebaseCrashlytics | 13.2.0 | Apache-2.0 | Yes |
 | [GoogleAppMeasurement](https://github.com/google/GoogleAppMeasurement) (binary, used by Firebase Analytics) | 13.2.0 | Apache-2.0 (see the package for Google's terms) | Yes |
 | [GoogleDataTransport](https://github.com/google/GoogleDataTransport) | 10.1.1 | Apache-2.0 | Yes |
@@ -31,7 +31,7 @@ Swift Package Manager resolves every dependency of the Firebase package, but onl
 `Gmrtd.xcframework` is built from the [gmrtd](https://github.com/gmrtd/gmrtd) Go library, and includes:
 
 - **Go modules:** `github.com/aead/cmac` (MIT), `github.com/fxamacker/cbor/v2` (MIT), `github.com/x448/float16` (MIT), `golang.org/x/mobile` and other `golang.org/x` modules (BSD-3-Clause), `github.com/osanderson/brainpool` (a fork of `github.com/ebfe/brainpool`), and the Go standard library and runtime (BSD-3-Clause).
-- **CSCA trust anchors:** the German master list published by the BSI ([bsi.bund.de](https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/ElekAusweise/CSCA/GermanMasterList.html)), the Dutch master list ([npkd.nl](https://www.npkd.nl/masterlist.html)), and Indonesia's 2010-series CSCA certificates ([imigrasi.go.id](https://www.imigrasi.go.id/csca)). Together they cover 121 countries. These are public certificates for verifying passport signatures.
+- **CSCA trust anchors:** the German master list published by the BSI ([bsi.bund.de](https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/ElekAusweise/CSCA/GermanMasterList.html)), the Dutch master list ([npkd.nl](https://www.npkd.nl/masterlist.html)), and Indonesia's 2010-series CSCA certificates ([imigrasi.go.id](https://www.imigrasi.go.id/csca)). Together they cover 129 countries and territories, plus the EU. These are public certificates for verifying passport signatures.
 - **Sample document:** data structures from the ICAO Doc 9303 Part 10 worked examples, used by the in-app sample document. Its photo and signature images are gMRTD placeholder graphics, not images of a person.
 
 See the gmrtd repository for details and licence texts.
