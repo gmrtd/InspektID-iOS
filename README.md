@@ -216,7 +216,7 @@ Analytics events record the step reached, timings, attempt counts, the method us
 
 **What verification proves, and what it doesn't**
 
-- **Passive Authentication** proves that the data on the chip was signed by a Document Signer chaining to a CSCA in the trust store, and hasn't been altered. It's only as complete as the trust store: gmrtd's built-in CSCA lists cover 121 countries. A genuine document from an issuer that isn't covered can't be verified, and shows as **Data Unverified**, with the reason in its details.
+- **Passive Authentication** proves that the data on the chip was signed by a Document Signer chaining to a CSCA in the trust store, and hasn't been altered. It's only as complete as the trust store: gmrtd's built-in CSCA lists cover 129 countries and territories, plus the EU. A genuine document from an issuer that isn't covered can't be verified, and shows as **Data Unverified**, with the reason in its details.
 - **Certificate revocation isn't checked.** A Document Signer or CSCA that has since been revoked still verifies.
 - **Passive Authentication alone doesn't detect a cloned chip**, because the signed data can be copied byte for byte. Only Active Authentication, Chip Authentication or PACE-CAM prove that the chip is the original, and not every document supports them. The app reports a failed chip check as a failure, and a document without any as "Clone Protection Not Available".
 - **An imported `.gmrtd` file can't prove which chip it came from.** Its data is re-verified, but chip authentication recorded in the file isn't counted, so an import can show "Limited Verification" at best.
