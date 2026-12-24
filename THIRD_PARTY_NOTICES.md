@@ -8,8 +8,8 @@ Versions are the ones pinned in `InspektID.xcodeproj/project.xcworkspace/xcshare
 
 | Package | Version | Licence | Linked into the app? |
 |---|---|---|---|
-| [GmrtdKit (gmrtd-ios)](https://github.com/gmrtd/gmrtd-ios) | 1.4.13 | MIT | Yes |
-| [gmrtd](https://github.com/gmrtd/gmrtd) (`Gmrtd.xcframework`, via GmrtdKit) | 1.13.0 | MIT | Yes |
+| [GmrtdKit (gmrtd-ios)](https://github.com/gmrtd/gmrtd-ios) | 1.4.14 | MIT | Yes |
+| [gmrtd](https://github.com/gmrtd/gmrtd) (`Gmrtd.xcframework`, via GmrtdKit) | 1.14.0 | MIT | Yes |
 | [firebase-ios-sdk](https://github.com/firebase/firebase-ios-sdk): FirebaseCore, FirebaseAnalyticsCore, FirebaseCrashlytics | 13.3.0 | Apache-2.0 | Yes |
 | [GoogleAppMeasurement](https://github.com/google/GoogleAppMeasurement) (binary, used by Firebase Analytics) | 13.2.0 | Apache-2.0 (see the package for Google's terms) | Yes |
 | [GoogleDataTransport](https://github.com/google/GoogleDataTransport) | 10.1.1 | Apache-2.0 | Yes |
