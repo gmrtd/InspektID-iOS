@@ -46,6 +46,12 @@ func dataTrustedExplanation(_ trusted: Bool) -> (tone: SecurityTone, title: Stri
 // Passive Authentication, from summary.passiveAuth. `dataTrusted` stays the authority
 // for the verdict: a "verified" status is only shown as such when the data is trusted.
 func passiveAuthExplanation(_ pa: PassiveAuthSummary, dataTrusted: Bool) -> (tone: SecurityTone, title: String, detail: String) {
+    // Checked first: the usual reasons for unverified data (a missing CSCA, altered data)
+    // don't apply, and data signed with such a key is never shown as verified.
+    if pa.compromisedKeyCheck?.status == .compromised {
+        return (.failure, "Signing Key Compromised",
+                "The signature on the chip data is valid, but the key that made it is known to be compromised, so someone other than the issuing country could have signed this data. The document may still be genuine: confirm it another way.")
+    }
     switch pa.status {
     case .verified where dataTrusted:
         return dataTrustedExplanation(true)
@@ -68,6 +74,9 @@ func passiveAuthSections(_ pa: PassiveAuthSummary, dataTrusted: Bool) -> [Passpo
     }
     var sections = [PassportSection(title: nil, footer: detail, rows: statusRows)]
 
+    if let check = pa.compromisedKeyCheck, let section = compromisedKeySection(check) {
+        sections.append(section)
+    }
     if let sod = pa.sod {
         sections.append(trustChainSection(sod, title: "Document Data (EF.SOD)"))
     }
@@ -75,6 +84,66 @@ func passiveAuthSections(_ pa: PassiveAuthSummary, dataTrusted: Bool) -> [Passpo
         sections.append(trustChainSection(cardSecurity, title: "Chip Security (EF.CardSecurity)"))
     }
     return sections
+}
+
+// Only shown when something matched: "not listed" doesn't mean that a certificate is good.
+private func compromisedKeySection(_ check: CompromisedKeyCheck) -> PassportSection? {
+    let footer: String
+    switch check.status {
+    case .compromised:
+        footer = "Compared with gmrtd's list of compromised signing keys, and checked for weak RSA keys."
+    case .possibleMatch:
+        footer = "A certificate has the same country and serial number as a compromised one. This can be a coincidence, so it doesn't affect the result."
+    case .notListed, .other:
+        return nil
+    }
+    let rows: [PassportRow] = (check.matches ?? []).map { match in
+        let title = match.status == .compromised ? "Compromised Key" : "Possible Match"
+        return .init(kind: .link(
+            title: title,
+            subtitle: compromisedKeyReason(match),
+            detail: .keyValues(title: title, items: compromisedKeyItems(match, listUpdated: check.listUpdated))
+        ))
+    }
+    guard !rows.isEmpty else { return nil }
+    return PassportSection(title: "Compromised Key Check", footer: footer, rows: rows)
+}
+
+private func compromisedKeyReason(_ match: CompromisedKeyMatch) -> String? {
+    match.matchedBy == .closePrimes
+        ? "RSA key made from two primes that are close together, so anyone can calculate its private key"
+        : match.entry?.summary
+}
+
+private func compromisedKeyItems(_ match: CompromisedKeyMatch, listUpdated: String?) -> [(String, String)] {
+    let matchedBy: String
+    switch match.matchedBy {
+    case .publicKey: matchedBy = "Public key"
+    case .issuerAndSerial: matchedBy = "Issuer and serial number"
+    case .countryAndSerial: matchedBy = "Country and serial number only"
+    case .closePrimes: matchedBy = "Weak key (close primes)"
+    case .other(let raw): matchedBy = raw
+    }
+    var pairs: [(String, String?)] = [
+        ("Reason", compromisedKeyReason(match)),
+        ("Matched By", matchedBy),
+        ("Certificate SHA-256", match.fingerprintSha256),
+        ("Listed Issuer", match.entry?.issuer),
+        ("Listed Serial Number", match.entry?.serialNumber),
+    ]
+    for source in match.entry?.sources ?? [] {
+        pairs.append(("Source", source.name))
+        pairs.append(("Source Link", source.url))
+        pairs.append(("Published", source.published))
+    }
+    for verification in match.entry?.verification ?? [] {
+        pairs.append(("Checked by gmrtd", verification.detail))
+    }
+    if match.entry != nil { pairs.append(("List Updated", listUpdated)) }
+    return pairs.compactMap { key, value in
+        guard let value, !value.isEmpty else { return nil }
+        return (key, value)
+    }
 }
 
 // An unverified chain only holds the chip-supplied document signer certificate(s): it
