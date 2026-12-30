@@ -13,6 +13,22 @@ struct ScanFlowTests {
         #expect(error.recoveryActions(for: .can("123456"), interruptions: 0) == [.retry, .reenterCAN, .scanMRZ])
     }
 
+    @Test(arguments: [
+        ("COMPROMISED", "Signing key compromised"),
+        ("POSSIBLE_MATCH", "Document not authentic"),
+        ("NOT_LISTED", "Document not authentic"),
+    ])
+    func rejectionSaysWhenTheSigningKeyIsCompromised(status: String, title: String) throws {
+        let summary = try DocumentSummary(jsonData: Data(#"""
+            {"dataTrusted":false,"chipAuthenticity":0,"passiveAuth":{"status":"FAILED","compromisedKeyCheck":{"status":"\#(status)"}}}
+            """#.utf8))
+        let error = MRTDReadError.notAuthentic(underlying: "x", summary: summary)
+        #expect(error.title == title)
+        #expect(error.body.contains("compromised") == (status == "COMPROMISED"))
+        #expect(NFCReadViewController.nfcSheetText(for: .readFailed(error)) == title)
+        #expect(error.recoveryActions(for: .can("123456"), interruptions: 0) == [.retry])
+    }
+
     #if targetEnvironment(simulator)
     @Test func tappingRetryAfterUnlockFailureStartsAnotherChipRead() throws {
         let reader = NFCReadViewController(nfcService: MRTDReader(), credential: .mrz(SampleDocumentTrigger.mrz))

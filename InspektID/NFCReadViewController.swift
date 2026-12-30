@@ -58,6 +58,7 @@ extension MRTDReadError {
         case .unsupported: return "Chip not recognised"
         case .accessDenied: return "Couldn't unlock the chip"
         case .credentialNotUsable: return "Use the MRZ instead"
+        case .notAuthentic(_, let summary) where isSignedWithCompromisedKey(summary): return "Signing key compromised"
         case .notAuthentic: return "Document not authentic"
         case .invalidAAChallenge: return "Internal error"
         case .summaryDecodingFailed: return "Internal error"
@@ -76,6 +77,8 @@ extension MRTDReadError {
             return "Keep the top of your phone against the document and try again. If the chip still won't unlock, check the printed details."
         case .credentialNotUsable:
             return "Scan the data strip on your document to unlock the chip."
+        case .notAuthentic(_, let summary) where isSignedWithCompromisedKey(summary):
+            return "The chip was read, but the key that signed its data is known to be compromised, so the signature can't show that the document is genuine. It may still be genuine: confirm it another way. Scanning it again won't change this."
         case .notAuthentic:
             return "The chip was read, but the document couldn't be verified as authentic. Scanning it again won't change this."
         case .invalidAAChallenge:
@@ -83,6 +86,11 @@ extension MRTDReadError {
         case .summaryDecodingFailed:
             return "Something went wrong while processing the scan. Please try again."
         }
+    }
+
+    // The document isn't necessarily forged, so the user is told why it was rejected.
+    private func isSignedWithCompromisedKey(_ summary: DocumentSummary?) -> Bool {
+        summary?.passiveAuth?.compromisedKeyCheck?.status == .compromised
     }
 
     func recoveryActions(for credential: MRTDCredential, interruptions: Int) -> [NFCRecoveryAction] {
