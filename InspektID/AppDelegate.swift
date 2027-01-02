@@ -13,6 +13,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         ScanHistoryStore.shared.load()
+        TemporaryFiles.removeLegacyExports()
         AppAnalytics.configureIfAvailable()
         CscaTrustStore.shared.preload()
         return true

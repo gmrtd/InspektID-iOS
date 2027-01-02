@@ -49,6 +49,7 @@ enum TemporaryFiles {
     static func removeAll() {
         let fm = FileManager.default
         try? fm.removeItem(at: exportsDirectory)
+        removeLegacyExports()
         for dir in appOwnedImportDirectories {
             guard let contents = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { continue }
             for item in contents where item.pathExtension.lowercased() == "gmrtd" || dir != fm.temporaryDirectory {
@@ -56,6 +57,23 @@ enum TemporaryFiles {
             }
         }
     }
+
+    /// Removes the share-sheet copies that version 1.3.1 and earlier left behind: they wrote
+    /// each one to its own tmp/<UUID>/ folder and never deleted it. Called at launch, so
+    /// updating is enough, and by Reset All History. A folder holding any other kind of
+    /// file isn't one of these, so it's left alone.
+    static func removeLegacyExports(in directory: URL = FileManager.default.temporaryDirectory) {
+        let fm = FileManager.default
+        guard let contents = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }
+        for folder in contents where UUID(uuidString: folder.lastPathComponent) != nil {
+            guard let files = try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil),
+                  !files.isEmpty,
+                  files.allSatisfy({ legacyExportExtensions.contains($0.pathExtension) }) else { continue }
+            try? fm.removeItem(at: folder)
+        }
+    }
+
+    private static let legacyExportExtensions: Set<String> = ["gmrtd", "bin", "cbor"]
 
     private static var appOwnedImportDirectories: [URL] {
         let fm = FileManager.default
