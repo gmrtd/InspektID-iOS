@@ -193,7 +193,7 @@ Use any supported iPhone Simulator you have installed. This runs the unit tests 
 - **Camera frames and unlock credentials are processed in memory.** The app uses the camera-read MRZ or the CAN you enter to unlock the chip. The chip holds its own copy of the MRZ in Data Group 1 (DG1). Saved scans and exported files include that copy.
 - **Scan Without Saving** displays the result without adding it to history or device backups. You can still explicitly export the result before closing it.
 - **Scan history is stored on the device**, in the app's container, with `NSFileProtectionComplete`. Like other app data, it's included in the device's iCloud or computer backups. It can be deleted one scan at a time, or all at once in Settings (**Reset All History**), which also deletes any leftover export and import files.
-- **Exports are not encrypted.** A `.gmrtd` export contains everything read from the chip, including the face image. The app says so, and the temporary copy is deleted once the share sheet closes.
+- **Exports are not encrypted.** A `.gmrtd` export contains everything read from the chip, including the face image. The app says so, and the temporary copy is deleted once the share sheet closes. Versions before 1.4.0 didn't delete it, so the app removes any copies they left when it starts.
 - **The app switcher** shows a cover instead of the screen while the app is in the background.
 
 The official app's privacy policy is at [inspekt.id/privacy](https://inspekt.id/privacy).
